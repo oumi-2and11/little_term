@@ -1,0 +1,99 @@
+# 主机行为监控配置文件
+
+# 通用配置
+common:
+  host_ip: "auto"  # auto表示自动获取本机IP，或手动指定如 "192.168.1.100"
+  collection_interval: 1  # 采集间隔（秒）
+  max_queue_size: 10000  # 最大事件队列大小
+  enable_cache: true  # 启用进程信息缓存
+
+# Windows Sysmon 配置
+windows:
+  enabled: true
+  sysmon:
+    log_name: "Microsoft-Windows-Sysmon/Operational"
+    event_ids:
+      - 1   # Process Create
+      - 2   # File Creation Time Changed
+      - 3   # Network Connection
+      - 5   # Process Terminated
+      - 7   # Image Loaded (DLL)
+      - 8   # CreateRemoteThread (进程注入)
+      - 10  # ProcessAccess
+      - 11  # FileCreate
+      - 12  # RegistryEvent (Object create and delete)
+      - 13  # RegistryEvent (Value Set)
+      - 23  # FileDelete
+  detection:
+    suspicious_parents:  # 异常父进程关系
+      - parent: "winword.exe"
+        children: ["powershell.exe", "cmd.exe", "wscript.exe"]
+      - parent: "excel.exe"
+        children: ["powershell.exe", "cmd.exe", "wscript.exe"]
+      - parent: "outlook.exe"
+        children: ["powershell.exe", "cmd.exe"]
+    suspicious_commands:  # 可疑命令关键字
+      - "-enc"
+      - "-encodedcommand"
+      - "IEX"
+      - "Invoke-Expression"
+      - "downloadstring"
+      - "FromBase64String"
+      - "bypass"
+    sensitive_files:  # 敏感文件路径
+      - "C:\\Windows\\System32\\config\\SAM"
+      - "C:\\Windows\\System32\\config\\SYSTEM"
+      - "C:\\Windows\\repair\\SAM"
+      - "*\\ntds.dit"
+    injection_indicators:  # 内存注入指标
+      - "CreateRemoteThread"
+      - "WriteProcessMemory"
+      - "VirtualAllocEx"
+
+# Linux Auditd/eBPF 配置
+linux:
+  enabled: true
+  auditd:
+    log_file: "/var/log/audit/audit.log"
+    watch_syscalls:
+      - "execve"    # 进程执行
+      - "fork"      # 进程创建
+      - "clone"     # 线程创建
+      - "open"      # 文件打开
+      - "openat"    # 文件打开
+      - "unlink"    # 文件删除
+      - "connect"   # 网络连接
+  detection:
+    suspicious_processes:
+      - "nc"
+      - "ncat"
+      - "/dev/tcp"
+      - "bash -i"
+    sensitive_files:
+      - "/etc/shadow"
+      - "/etc/passwd"
+      - "/root/.ssh/id_rsa"
+      - "/home/*/.ssh/id_rsa"
+    suspicious_commands:
+      - "curl"
+      - "wget"
+      - "chmod +x"
+      - "base64 -d"
+
+# ATT&CK 映射配置
+attack_mapping:
+  T1059:  # Command and Scripting Interpreter
+    event_types: ["process_create"]
+    indicators: ["powershell.exe", "cmd.exe", "bash", "python"]
+  T1055:  # Process Injection
+    event_types: ["process_injection"]
+    indicators: ["CreateRemoteThread", "ptrace", "INJECT"]
+  T1105:  # Ingress Tool Transfer
+    event_types: ["file_create"]
+    indicators: ["temp", "downloads", "public"]
+  T1547:  # Boot or Logon Autostart Execution
+    event_types: ["registry_set_value"]
+    indicators: ["Run", "RunOnce", "Startup"]
+  T1070:  # Indicator Removal
+    event_types: ["file_delete", "log_clear"]
+    indicators: ["Clear-EventLog", "wevtutil cl"]
