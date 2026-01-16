@@ -100,7 +100,7 @@ class APTAnalysisEngine:
         MATCH path = (start)-[:NEXT_STAGE*0..10]->(end:AttackEvent)
 
         WITH start, collect(DISTINCT end) AS chain_nodes
-        WHERE size(chain_nodes) >= 2 
+        WHERE size(chain_nodes) >= 1
 
         UNWIND chain_nodes AS evt
         MATCH (evt)-[:IS_TYPE]->(t:Technique)
@@ -267,7 +267,7 @@ class APTAnalysisEngine:
 
         MATCH (u:User)-[l:Logon]->(victim)
         WHERE u.username = root.user 
-          AND abs(duration.inSeconds(datetime(l.timestamp), datetime(ls.timestamp)).seconds) < 60
+          AND abs(duration.inSeconds(datetime(l.timestamp), datetime(ls.timestamp)).seconds) < 32400
 
         RETURN 
             'Valid Accounts / Remote Service' AS type,
