@@ -155,7 +155,7 @@
     # 或者你需要升级 Attck_Map.py 来支持 file_extension 的提取判断
     behavior_features:
       is_suspicious_extension: true
-    threshold: 10
+    threshold: 1
   description: "Detects creation of web shell scripts (php/jsp/asp)."
 
 - rule_id: "HB_005_SensitiveFileAccess"
@@ -202,7 +202,7 @@
     # 注意：Attck_Map.py 需要添加逻辑支持 value 为列表时的 "IN" 判断
     entities:
       process_name: ["whoami", "id", "ifconfig", "ip", "netstat", "uname"]
-    threshold: 2
+    threshold: 1
   description: "Detects rapid execution of system discovery commands."
 
 - rule_id: "HB_008_CronPersistence"
@@ -218,6 +218,19 @@
     behavior_features:
       is_cron_job_path: true
   description: "Detects modification of cron jobs for persistence."
+
+- rule_id: "HB_009_LateralTool_SSH"
+  data_source: "host_behavior"
+  attack_mapping:
+    tactic_id: "TA0008"
+    tactic_name: "Lateral Movement"
+    technique_id: "T1021.004"
+    technique_name: "SSH"
+  trigger:
+    event_type: "process_create"
+    entities:
+      process_name: "sshpass"  # 攻击脚本明确使用了 sshpass
+  description: "Detects usage of sshpass for automated SSH login (Lateral Movement)."
 
 # -----------------------------------------------------------------------------
 # 3. 网络流量规则 (Network Traffic Rules)

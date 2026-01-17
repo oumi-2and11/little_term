@@ -11,13 +11,13 @@ import main_pipeline
 app = Flask(__name__)
 
 # 配置 (建议移至配置文件)
-NEO4J_URI = "bolt://localhost:7687"
+NEO4J_URI = "bolt://10.21.211.11:7687"
 NEO4J_USER = "neo4j"
 NEO4J_PASS = "00000000"
-SQL_HOST = "10.21.211.11,1433"
+SQL_HOST = "10.21.226.213,1433"
 SQL_USER = "sa"
-SQL_PASS = "000000"
-SQL_DB = "APT_Intelligence"
+SQL_PASS = "123123"
+SQL_DB = "SecurityTraceDB"
 
 # 初始化连接器
 serializer = GraphSerializer(NEO4J_URI, NEO4J_USER, NEO4J_PASS)

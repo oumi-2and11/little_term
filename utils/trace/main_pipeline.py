@@ -17,10 +17,10 @@ def run_ingestion_cycle():
     # 1) SQL Server：改为 SecurityTraceDB（你现在已经在这个库建表了）
     db_loader = SQLServerLoader("10.21.226.213,1433", "sa", "123123", "SecurityTraceDB")  #10.21.226.213
 
-    mapper = ATTACKMapper(r"D:\大三上小学期\little_term\utils\trace\attack_rules.yaml")
+    mapper = ATTACKMapper(r"D:\Project\little_term\utils\trace\attack_rules.yaml")
     state_mgr = StateManager()
 
-    neo4j_uri = "bolt://localhost:7687"
+    neo4j_uri = "bolt://10.21.211.11:7687"
     neo4j_user = "neo4j"
     neo4j_pass = "00000000"
 
