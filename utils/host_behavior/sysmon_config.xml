@@ -1,0 +1,164 @@
+<!--
+Sysmon 配置文件 - 用于主机行为监控
+此配置专为攻击溯源系统优化，重点监控恶意行为特征
+
+使用方法:
+  sysmon64.exe -accepteula -i sysmon_config.xml
+
+更新配置:
+  sysmon64.exe -c sysmon_config.xml
+-->
+
+<Sysmon schemaversion="4.82">
+  <HashAlgorithms>md5,sha256</HashAlgorithms>
+  <EventFiltering>
+    
+    <!-- Event ID 1: Process Create - 进程创建 -->
+    <RuleGroup name="ProcessCreate" groupRelation="or">
+      <ProcessCreate onmatch="include">
+        
+        <!-- 监控所有 PowerShell 和 CMD 执行 -->
+        <Image condition="contains">powershell.exe</Image>
+        <Image condition="contains">cmd.exe</Image>
+        <Image condition="contains">wscript.exe</Image>
+        <Image condition="contains">cscript.exe</Image>
+        <Image condition="contains">mshta.exe</Image>
+        <Image condition="contains">rundll32.exe</Image>
+        <Image condition="contains">regsvr32.exe</Image>
+        <Image condition="contains">certutil.exe</Image>
+        
+        <!-- 监控常见黑客工具 -->
+        <Image condition="contains">mimikatz</Image>
+        <Image condition="contains">psexec</Image>
+        <Image condition="contains">procdump</Image>
+        
+        <!-- 监控编译器和脚本引擎（可能用于动态编译） -->
+        <Image condition="contains">csc.exe</Image>
+        <Image condition="contains">vbc.exe</Image>
+        <Image condition="contains">python.exe</Image>
+        
+        <!-- 监控网络工具 -->
+        <Image condition="contains">nc.exe</Image>
+        <Image condition="contains">ncat.exe</Image>
+        <Image condition="contains">netsh.exe</Image>
+        
+        <!-- 监控可疑父进程启动的子进程 -->
+        <ParentImage condition="contains">winword.exe</ParentImage>
+        <ParentImage condition="contains">excel.exe</ParentImage>
+        <ParentImage condition="contains">outlook.exe</ParentImage>
+        
+      </ProcessCreate>
+    </RuleGroup>
+    
+    <!-- Event ID 3: Network Connection - 网络连接 -->
+    <RuleGroup name="NetworkConnect" groupRelation="or">
+      <NetworkConnect onmatch="include">
+        
+        <!-- 监控可疑进程的网络连接 -->
+        <Image condition="contains">powershell.exe</Image>
+        <Image condition="contains">cmd.exe</Image>
+        <Image condition="contains">rundll32.exe</Image>
+        <Image condition="contains">regsvr32.exe</Image>
+        <Image condition="contains">mshta.exe</Image>
+        
+        <!-- 监控到常见 C2 端口的连接 -->
+        <DestinationPort condition="is">4444</DestinationPort>
+        <DestinationPort condition="is">5555</DestinationPort>
+        <DestinationPort condition="is">8080</DestinationPort>
+        <DestinationPort condition="is">8443</DestinationPort>
+        
+      </NetworkConnect>
+    </RuleGroup>
+    
+    <!-- Event ID 5: Process Terminate - 进程终止 -->
+    <RuleGroup name="ProcessTerminate" groupRelation="or">
+      <ProcessTerminate onmatch="include">
+        
+        <!-- 监控安全软件进程终止 -->
+        <Image condition="contains">MsMpEng.exe</Image>
+        <Image condition="contains">defender</Image>
+        
+      </ProcessTerminate>
+    </RuleGroup>
+    
+    <!-- Event ID 7: Image Load - DLL 加载 -->
+    <RuleGroup name="ImageLoad" groupRelation="or">
+      <ImageLoad onmatch="include">
+        
+        <!-- 监控从可疑路径加载的 DLL -->
+        <ImageLoaded condition="contains">\Temp\</ImageLoaded>
+        <ImageLoaded condition="contains">\AppData\</ImageLoaded>
+        <ImageLoaded condition="contains">\Downloads\</ImageLoaded>
+        <ImageLoaded condition="contains">\Public\</ImageLoaded>
+        
+      </ImageLoad>
+    </RuleGroup>
+    
+    <!-- Event ID 8: CreateRemoteThread - 远程线程创建（进程注入） -->
+    <RuleGroup name="CreateRemoteThread" groupRelation="or">
+      <CreateRemoteThread onmatch="include">
+        
+        <!-- 监控所有远程线程创建 -->
+        <TargetImage condition="is not">C:\Windows\System32\svchost.exe</TargetImage>
+        
+      </CreateRemoteThread>
+    </RuleGroup>
+    
+    <!-- Event ID 10: ProcessAccess - 进程访问 -->
+    <RuleGroup name="ProcessAccess" groupRelation="or">
+      <ProcessAccess onmatch="include">
+        
+        <!-- 监控对 lsass.exe 的访问（凭据窃取） -->
+        <TargetImage condition="is">C:\Windows\System32\lsass.exe</TargetImage>
+        
+      </ProcessAccess>
+    </RuleGroup>
+    
+    <!-- Event ID 11: FileCreate - 文件创建 -->
+    <RuleGroup name="FileCreate" groupRelation="or">
+      <FileCreate onmatch="include">
+        
+        <!-- 监控启动目录文件创建 -->
+        <TargetFilename condition="contains">\Start Menu\</TargetFilename>
+        <TargetFilename condition="contains">\Startup\</TargetFilename>
+        
+        <!-- 监控敏感目录文件创建 -->
+        <TargetFilename condition="contains">\System32\</TargetFilename>
+        
+        <!-- 监控可执行文件创建 -->
+        <TargetFilename condition="end with">.exe</TargetFilename>
+        <TargetFilename condition="end with">.dll</TargetFilename>
+        <TargetFilename condition="end with">.bat</TargetFilename>
+        <TargetFilename condition="end with">.ps1</TargetFilename>
+        <TargetFilename condition="end with">.vbs</TargetFilename>
+        
+      </FileCreate>
+    </RuleGroup>
+    
+    <!-- Event ID 12/13: Registry Events - 注册表事件 -->
+    <RuleGroup name="RegistryEvent" groupRelation="or">
+      <RegistryEvent onmatch="include">
+        
+        <!-- 监控启动相关注册表键 -->
+        <TargetObject condition="contains">CurrentVersion\Run</TargetObject>
+        <TargetObject condition="contains">CurrentVersion\RunOnce</TargetObject>
+        <TargetObject condition="contains">\Services\</TargetObject>
+        <TargetObject condition="contains">Winlogon</TargetObject>
+        
+      </RegistryEvent>
+    </RuleGroup>
+    
+    <!-- Event ID 23: FileDelete - 文件删除 -->
+    <RuleGroup name="FileDelete" groupRelation="or">
+      <FileDelete onmatch="include">
+        
+        <!-- 监控日志文件删除（反取证） -->
+        <TargetFilename condition="contains">\Logs\</TargetFilename>
+        <TargetFilename condition="contains">\Event</TargetFilename>
+        <TargetFilename condition="end with">.evtx</TargetFilename>
+        
+      </FileDelete>
+    </RuleGroup>
+    
+  </EventFiltering>
+</Sysmon>
